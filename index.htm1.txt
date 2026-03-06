@@ -1,0 +1,1363 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Building2,
+  Hammer,
+  ShieldCheck,
+  Ruler,
+  PhoneCall,
+  Menu,
+  X,
+  ChevronDown,
+  Star,
+  Check,
+  Github,
+  Twitter,
+  Linkedin,
+  Instagram,
+  Mail,
+} from 'lucide-react';
+
+const ConstructionLandingPage: React.FC = () => {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToId = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setMobileOpen(false);
+  };
+
+  const navItems = [
+    { id: 'hero', label: 'Главная' },
+    { id: 'features', label: 'Преимущества' },
+    { id: 'stats', label: 'Цифры' },
+    { id: 'how-it-works', label: 'Как это работает' },
+    { id: 'testimonials', label: 'Отзывы' },
+    { id: 'pricing', label: 'Тарифы' },
+    { id: 'faq', label: 'FAQ' },
+    { id: 'contact', label: 'Контакты' },
+  ];
+
+  const useSectionInView = () => {
+    const ref = useRef<HTMLElement | null>(null);
+    const [isVisible, setIsVisible] = useState(false);
+
+    useEffect(() => {
+      if (typeof window === 'undefined') return;
+      const node = ref.current;
+      if (!node) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              setIsVisible(true);
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.2 }
+      );
+
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, []);
+
+    return { ref, isVisible };
+  };
+
+  const AnimatedSection: React.FC<{
+    id: string;
+    className?: string;
+    children: (isVisible: boolean) => React.ReactNode;
+  }> = ({ id, className = '', children }) => {
+    const { ref, isVisible } = useSectionInView();
+    return (
+      <section
+        id={id}
+        ref={ref as any}
+        className={`relative scroll-mt-24 py-20 md:py-24 lg:py-32 transition-all duration-700 ease-out section-base ${
+          isVisible ? 'section-visible' : 'section-hidden'
+        } ${className}`}
+      >
+        {children(isVisible)}
+      </section>
+    );
+  };
+
+  const formatNumber = (value: number, suffix?: string) => {
+    if (suffix === '%') return `${value}${suffix}`;
+    let num = value;
+    let label = '';
+    if (num >= 1_000_000) {
+      num = num / 1_000_000;
+      label = 'M';
+    } else if (num >= 1_000) {
+      num = num / 1_000;
+      label = 'K';
+    }
+    const formatted = num % 1 === 0 ? num.toString() : num.toFixed(1);
+    return `${formatted}${label}${suffix || ''}`;
+  };
+
+  const AnimatedCounter: React.FC<{ target: number; suffix?: string; active: boolean }> = ({
+    target,
+    suffix,
+    active,
+  }) => {
+    const [value, setValue] = useState(0);
+
+    useEffect(() => {
+      if (!active) return;
+
+      let current = 0;
+      const duration = 2000;
+      const intervalMs = 30;
+      const steps = Math.round(duration / intervalMs);
+      const increment = target / steps;
+
+      const interval = setInterval(() => {
+        current += increment;
+        if (current >= target) {
+          current = target;
+          clearInterval(interval);
+        }
+        setValue(Math.round(current));
+      }, intervalMs);
+
+      return () => clearInterval(interval);
+    }, [active, target]);
+
+    return (
+      <span className="font-semibold text-3xl md:text-4xl lg:text-5xl tracking-tight bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] bg-clip-text text-transparent">
+        {formatNumber(value, suffix)}
+      </span>
+    );
+  };
+
+  const pricing = [
+    {
+      name: 'Базовый',
+      monthly: 90000,
+      yearly: 90000 * 10, // условная скидка
+      highlight: false,
+      description: 'Идеально для частного ремонта и небольших объектов.',
+      features: [
+        'Проектирование и смета',
+        'Бригада с прорабом',
+        'Базовый технадзор',
+        'Гарантия 1 год',
+      ],
+    },
+    {
+      name: 'Про',
+      monthly: 190000,
+      yearly: 190000 * 10,
+      highlight: true,
+      description: 'Оптимальный пакет для коммерческих и жилых проектов.',
+      features: [
+        'Полный цикл работ под ключ',
+        'Персональный менеджер проекта',
+        'Еженедельные отчёты и 3D-визуализация',
+        'Расширенный технадзор 24/7',
+        'Гарантия 3 года',
+      ],
+      badge: 'Популярный',
+    },
+    {
+      name: 'Энтерпрайз',
+      monthly: 390000,
+      yearly: 390000 * 10,
+      highlight: false,
+      description: 'Для девелоперов и комплексных объектов любой сложности.',
+      features: [
+        'Многообъектное управление',
+        'Авторский надзор архитектора',
+        'Выделенная проектная команда',
+        'Индивидуальные условия и SLA',
+      ],
+    },
+  ];
+
+  const faqItems = [
+    {
+      question: 'С какими объектами вы работаете?',
+      answer:
+        'Мы строим и реконструируем частные дома, таунхаусы, коммерческие помещения, производственные и складские комплексы по всей стране.',
+    },
+    {
+      question: 'Как фиксируется смета и сроки?',
+      answer:
+        'Мы готовим детализированную смету и календарный план, которые закрепляются в договоре. Любые изменения фиксируются доп. соглашениями.',
+    },
+    {
+      question: 'Работаете ли вы по готовому проекту?',
+      answer:
+        'Да, можем подключиться на любом этапе: от идеи до реализации существующего проекта, а также оптимизировать конструктив и бюджет.',
+    },
+    {
+      question: 'Как вы контролируете качество работ?',
+      answer:
+        'К каждому объекту прикрепляется инженер технадзора, используются чек-листы, фото- и видеофиксация, а также независимые лабораторные испытания.',
+    },
+    {
+      question: 'Можно ли увидеть ваши реализованные объекты?',
+      answer:
+        'Да, мы организуем выезд на действующие и завершённые объекты, а также предоставим подробное портфолио по вашей нише.',
+    },
+    {
+      question: 'Есть ли рассрочка или поэтапная оплата?',
+      answer:
+        'Да, мы работаем с поэтапной оплатой по факту выполненных работ и можем подключить банковские продукты для финансирования проекта.',
+    },
+  ];
+
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-primary)] text-white relative overflow-hidden">
+      <style>{`
+        :root {
+          --bg-primary: #050712;
+          --accent-from: #f97316;
+          --accent-to: #facc15;
+          --card-bg: rgba(15, 23, 42, 0.85);
+          --border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        html {
+          scroll-behavior: smooth;
+        }
+
+        .section-base {
+          opacity: 0;
+          transform: translateY(32px);
+        }
+
+        .section-visible {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .section-hidden {
+          opacity: 0;
+          transform: translateY(32px);
+        }
+
+        .glass-card {
+          background: var(--card-bg);
+          border: 1px solid var(--border-color);
+          backdrop-filter: blur(18px);
+        }
+
+        .btn-primary {
+          background-image: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+          color: #050712;
+          box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.0);
+          transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .btn-primary:hover {
+          transform: scale(1.05) translateY(-1px);
+          box-shadow: 0 18px 45px rgba(249, 115, 22, 0.55);
+          filter: brightness(1.05);
+        }
+
+        .btn-secondary {
+          border: 1px solid rgba(148, 163, 184, 0.6);
+          background: radial-gradient(circle at top left, rgba(248, 250, 252, 0.06), transparent);
+          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+          transform: scale(1.05) translateY(-1px);
+          box-shadow: 0 18px 45px rgba(15, 23, 42, 0.9);
+          border-color: rgba(248, 250, 252, 0.8);
+          background: radial-gradient(circle at top left, rgba(248, 250, 252, 0.12), transparent);
+        }
+
+        .card-animated {
+          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+        }
+
+        .card-animated:hover {
+          transform: translateY(-4px) scale(1.03);
+          box-shadow: 0 24px 60px rgba(15, 23, 42, 0.95);
+          border-color: rgba(250, 204, 21, 0.65);
+          background: radial-gradient(circle at top left, rgba(250, 204, 21, 0.09), var(--card-bg));
+        }
+
+        .navbar {
+          transition: background-color 0.3s ease, box-shadow 0.3s ease, backdrop-filter 0.3s ease, border-color 0.3s ease;
+        }
+
+        .navbar-scrolled {
+          background: radial-gradient(circle at top left, rgba(248, 250, 252, 0.06), rgba(15, 23, 42, 0.98));
+          backdrop-filter: blur(18px);
+          box-shadow: 0 16px 45px rgba(15, 23, 42, 0.95);
+          border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
+        .fade-in-up {
+          opacity: 0;
+          transform: translateY(24px);
+          animation: fadeInUp 0.8s ease-out forwards;
+        }
+
+        .fade-in-up-delay-1 {
+          animation-delay: 0.1s;
+        }
+
+        .fade-in-up-delay-2 {
+          animation-delay: 0.25s;
+        }
+
+        .fade-in-up-delay-3 {
+          animation-delay: 0.4s;
+        }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(24px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .blob {
+          position: absolute;
+          width: 420px;
+          height: 420px;
+          border-radius: 999px;
+          filter: blur(60px);
+          opacity: 0.35;
+          pointer-events: none;
+          background: radial-gradient(circle at 30% 30%, var(--accent-to), transparent 60%);
+          mix-blend-mode: screen;
+          animation: blobFloat 22s ease-in-out infinite alternate;
+        }
+
+        .blob-secondary {
+          background: radial-gradient(circle at 70% 70%, var(--accent-from), transparent 60%);
+          animation-duration: 28s;
+          animation-delay: -4s;
+        }
+
+        .blob-tertiary {
+          background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.85), transparent 60%);
+          animation-duration: 32s;
+          animation-delay: -8s;
+          opacity: 0.22;
+        }
+
+        @keyframes blobFloat {
+          0% {
+            transform: translate3d(-10%, -10%, 0) scale(1);
+          }
+          50% {
+            transform: translate3d(10%, 5%, 0) scale(1.12);
+          }
+          100% {
+            transform: translate3d(-5%, 12%, 0) scale(0.98);
+          }
+        }
+
+        .cta-banner {
+          background-image: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+        }
+
+        .pricing-highlight {
+          box-shadow: 0 24px 80px rgba(249, 115, 22, 0.7);
+        }
+
+        .drawer-enter {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+
+        .drawer-open {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      `}</style>
+
+      {/* Фоновые элементы */}
+      <div className="pointer-events-none fixed inset-0 -z-10">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#020617] via-[#020617] to-[#020617]" />
+        <div className="absolute inset-0 opacity-[0.06] [background-image:radial-gradient(circle_at_1px_1px,#1f2937_1px,transparent_0)] [background-size:28px_28px]" />
+        <div className="blob -top-40 -left-40" />
+        <div className="blob blob-secondary -bottom-40 right-0" />
+        <div className="blob blob-tertiary top-1/3 -right-40" />
+      </div>
+
+      {/* Навбар */}
+      <header
+        className={`navbar fixed top-0 left-0 right-0 z-40 ${
+          isScrolled ? 'navbar-scrolled' : 'bg-transparent'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 sm:h-20">
+            {/* Logo */}
+            <button
+              onClick={() => scrollToId('hero')}
+              className="flex items-center gap-2 group cursor-pointer"
+            >
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center shadow-lg shadow-orange-500/50">
+                <Building2 className="h-5 w-5 text-slate-950" />
+              </div>
+              <div className="flex flex-col items-start">
+                <span className="text-sm uppercase tracking-[0.2em] text-slate-400 group-hover:text-slate-300 transition-colors">
+                  BetonLab
+                </span>
+                <span className="text-sm md:text-base font-semibold text-slate-50">
+                  Инженерное строительство
+                </span>
+              </div>
+            </button>
+
+            {/* Навигация desktop */}
+            <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-200">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => scrollToId(item.id)}
+                  className="relative group"
+                >
+                  <span className="transition-colors group-hover:text-white">
+                    {item.label}
+                  </span>
+                  <span className="pointer-events-none absolute -bottom-1 left-0 h-[1.5px] w-0 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] transition-all group-hover:w-full" />
+                </button>
+              ))}
+            </nav>
+
+            {/* CTA + burger */}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => scrollToId('contact')}
+                className="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-full text-sm font-semibold btn-secondary"
+              >
+                <PhoneCall className="h-4 w-4 mr-2 text-[var(--accent-to)]" />
+                Консультация
+              </button>
+              <button
+                onClick={() => scrollToId('pricing')}
+                className="hidden md:inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-semibold btn-primary"
+              >
+                Рассчитать смету
+              </button>
+
+              <button
+                className="inline-flex lg:hidden items-center justify-center h-10 w-10 rounded-full glass-card border-slate-700/80"
+                onClick={() => setMobileOpen((v) => !v)}
+              >
+                {mobileOpen ? (
+                  <X className="h-5 w-5 text-slate-100" />
+                ) : (
+                  <Menu className="h-5 w-5 text-slate-100" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Мобильный drawer */}
+        <div
+          className={`lg:hidden fixed top-16 sm:top-20 right-0 w-full max-w-xs h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] glass-card border-l border-t border-slate-700/70 z-30 transition-all duration-300 ease-out ${
+            mobileOpen ? 'drawer-open' : 'drawer-enter pointer-events-none'
+          }`}
+        >
+          <div className="h-full flex flex-col p-5 space-y-6">
+            <nav className="flex flex-col gap-3 text-sm font-medium text-slate-100">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => scrollToId(item.id)}
+                  className="flex items-center justify-between py-2 border-b border-slate-700/60"
+                >
+                  <span>{item.label}</span>
+                  <ChevronDown className="h-4 w-4 rotate-[-90deg] text-slate-500" />
+                </button>
+              ))}
+            </nav>
+            <div className="pt-4 mt-auto border-t border-slate-700/70 space-y-3">
+              <button
+                onClick={() => scrollToId('pricing')}
+                className="w-full inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-semibold btn-primary"
+              >
+                Рассчитать смету
+              </button>
+              <button
+                onClick={() => scrollToId('contact')}
+                className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-full text-sm font-semibold btn-secondary"
+              >
+                <PhoneCall className="h-4 w-4 mr-2 text-[var(--accent-to)]" />
+                Связаться с нами
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="pt-24 sm:pt-28 lg:pt-32">
+        {/* HERO */}
+        <AnimatedSection id="hero">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-10 lg:gap-14">
+              <div className="w-full lg:w-3/5 space-y-7">
+                <div className="inline-flex items-center gap-2 rounded-full glass-card px-3 py-1.5 text-[11px] md:text-xs text-slate-300 fade-in-up fade-in-up-delay-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="uppercase tracking-[0.2em]">
+                    Премиальное строительство под ключ
+                  </span>
+                </div>
+
+                <h1 className="fade-in-up fade-in-up-delay-2 text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-semibold leading-tight md:leading-[1.05] tracking-tight">
+                  <span className="block text-slate-100">
+                    Мы превращаем{' '}
+                    <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(120deg, var(--accent-from), var(--accent-to))' }}>
+                      чертежи
+                    </span>
+                  </span>
+                  <span className="block mt-1">
+                    в{' '}
+                    <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(120deg, #fde68a, #f97316)' }}>
+                      живые объекты
+                    </span>
+                  </span>
+                </h1>
+
+                <p className="fade-in-up fade-in-up-delay-3 text-sm sm:text-base md:text-lg text-slate-300 max-w-xl">
+                  Инженерно-строительная компания полного цикла. От первой линии на чертеже до
+                  последнего болта на объекте — с прозрачной сметой, жёстким технадзором и
+                  гарантией до 10 лет.
+                </p>
+
+                <div className="fade-in-up fade-in-up-delay-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+                  <button
+                    onClick={() => scrollToId('pricing')}
+                    className="inline-flex items-center justify-center px-6 py-3 rounded-full text-sm md:text-base font-semibold btn-primary"
+                  >
+                    Рассчитать проект
+                    <span className="ml-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/60">
+                      <Hammer className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => scrollToId('how-it-works')}
+                    className="inline-flex items-center justify-center px-5 py-3 rounded-full text-sm md:text-base font-semibold btn-secondary"
+                  >
+                    Как мы работаем
+                    <ChevronDown className="ml-2 h-4 w-4 rotate-180 text-slate-400" />
+                  </button>
+                </div>
+
+                <div className="fade-in-up fade-in-up-delay-3 flex flex-wrap gap-6 pt-2">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-slate-900/80 flex items-center justify-center border border-slate-700/70">
+                      <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-slate-100">
+                        10+ лет на рынке
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Строим по международным стандартам качества
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-slate-900/80 flex items-center justify-center border border-slate-700/70">
+                      <Ruler className="h-5 w-5 text-[var(--accent-to)]" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-slate-100">
+                        BIM‑моделирование
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Точная визуализация до начала работ
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hero визуал */}
+              <div className="w-full lg:w-2/5 fade-in-up fade-in-up-delay-3">
+                <div className="relative">
+                  <div className="absolute inset-0 rounded-[32px] bg-gradient-to-br from-[var(--accent-from)]/30 via-amber-500/10 to-sky-500/20 blur-2xl" />
+                  <div className="relative glass-card rounded-[28px] p-5 sm:p-6 md:p-7 card-animated">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
+                          Активный объект
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-slate-50">
+                          Логистический центр · 12 800 м²
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium text-emerald-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mr-1.5 animate-ping" />
+                        Стадия: Монтаж каркаса
+                      </span>
+                    </div>
+
+                    {/* Псевдо-чертёж */}
+                    <div className="relative mt-4 aspect-[4/3] rounded-2xl bg-slate-950/80 overflow-hidden border border-slate-700/70">
+                      <div className="absolute inset-0 [background-image:linear-gradient(#1e293b_1px,transparent_1px),linear-gradient(90deg,#1e293b_1px,transparent_1px)] [background-size:26px_26px]" />
+                      <div className="absolute inset-0 bg-gradient-to-tr from-orange-500/10 via-transparent to-amber-400/15" />
+                      <div className="absolute inset-5 border border-slate-600/60 rounded-xl" />
+                      <div className="absolute inset-7 border border-slate-700/60 rounded-lg" />
+                      <div className="absolute inset-x-10 bottom-10 h-1 bg-gradient-to-r from-emerald-400 via-amber-300 to-orange-500 rounded-full shadow-[0_0_25px_rgba(250,204,21,0.4)]" />
+                      <div className="absolute inset-x-16 top-1/3 h-0.5 bg-slate-500/80" />
+                      <div className="absolute left-10 top-6 flex items-center gap-2 text-[11px] text-slate-300">
+                        <span className="h-4 w-4 rounded-full bg-slate-900/80 border border-slate-600/80 flex items-center justify-center">
+                          <Building2 className="h-2.5 w-2.5 text-amber-300" />
+                        </span>
+                        <span>Конструктив · класс А</span>
+                      </div>
+                      <div className="absolute right-6 bottom-6 glass-card rounded-xl px-3 py-2 text-[11px] text-slate-200 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span>Готовность</span>
+                          <span className="font-semibold text-amber-300">42 %</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Срок</span>
+                          <span className="font-semibold">7 / 16 мес</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-3 gap-3 text-[11px] text-slate-300">
+                      <div>
+                        <p className="text-xs text-slate-400">Снижение рисков</p>
+                        <p className="mt-1 text-sm font-semibold text-emerald-300">
+                          38 %
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Экономия бюджета</p>
+                        <p className="mt-1 text-sm font-semibold text-amber-300">
+                          до 17 %
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Сроки ввода</p>
+                        <p className="mt-1 text-sm font-semibold text-sky-300">
+                          −2.5 мес
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* FEATURES */}
+        <AnimatedSection id="features">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Почему именно мы
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50">
+                    Строим как для себя —
+                    <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(120deg, var(--accent-from), var(--accent-to))' }}>
+                      {' '}честно и точно
+                    </span>
+                  </h2>
+                </div>
+                <p className="max-w-xl text-sm md:text-base text-slate-300">
+                  Мы совмещаем ручную экспертизу инженеров с цифровыми инструментами контроля:
+                  BIM‑модели, онлайн‑надзор, дашборды для инвесторов и собственников.
+                </p>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {[
+                  {
+                    icon: <Hammer className="h-6 w-6 text-amber-300" />,
+                    title: 'Полный цикл «под ключ»',
+                    text: 'Проектирование, согласования, строительство, инженерия и ввод в эксплуатацию — одна команда и единая ответственность.',
+                  },
+                  {
+                    icon: <ShieldCheck className="h-6 w-6 text-emerald-300" />,
+                    title: 'Жёсткий технадзор',
+                    text: 'Многоуровневый контроль качества, лабораторные испытания, входной контроль материалов и полноценная фотофиксация.',
+                  },
+                  {
+                    icon: <Ruler className="h-6 w-6 text-sky-300" />,
+                    title: 'Цифровой контроль объекта',
+                    text: 'Доступ к онлайн‑камере, актуальные графики, смета и чек‑листы в личном кабинете с любого устройства.',
+                  },
+                  {
+                    icon: <Building2 className="h-6 w-6 text-orange-300" />,
+                    title: 'Индустриальное качество',
+                    text: 'Собственные проверенные подрядчики, стандартизированные узлы и решения, ускоряющие стройку без потери качества.',
+                  },
+                  {
+                    icon: <PhoneCall className="h-6 w-6 text-emerald-300" />,
+                    title: 'Прозрачная коммуникация',
+                    text: 'Фиксированный канал связи, регулярные отчёты, единая точка входа для всех вопросов по объекту.',
+                  },
+                  {
+                    icon: <ShieldCheck className="h-6 w-6 text-amber-300" />,
+                    title: 'Гарантия до 10 лет',
+                    text: 'Расширенные гарантийные обязательства и сервисное обслуживание критичных инженерных систем.',
+                  },
+                ].map((item, idx) => (
+                  <div
+                    key={item.title}
+                    className="glass-card card-animated rounded-2xl p-5 sm:p-6 flex flex-col gap-4"
+                    style={{
+                      transitionDelay: `${idx * 60}ms`,
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="h-11 w-11 rounded-xl bg-slate-900/80 flex items-center justify-center border border-slate-700/70">
+                        {item.icon}
+                      </div>
+                      <span className="text-[11px] uppercase tracking-[0.16em] text-slate-500">
+                        0{idx + 1}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="text-base md:text-lg font-semibold text-slate-50">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-slate-300">{item.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* STATS */}
+        <AnimatedSection id="stats">
+          {(visible) => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="h-px w-full bg-gradient-to-r from-transparent via-[var(--accent-from)]/60 to-transparent mb-10" />
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Сухие цифры
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50">
+                    Цифры, за которыми{' '}
+                    <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(120deg, var(--accent-from), var(--accent-to))' }}>
+                      реальные объекты
+                    </span>
+                  </h2>
+                </div>
+                <p className="max-w-xl text-sm md:text-base text-slate-300">
+                  Мы измеряем эффективность не только в квадратных метрах, но и в сроках ввода,
+                  экономии бюджета и удовлетворённости заказчиков.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
+                <div className="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                  <AnimatedCounter target={120} suffix="+" active={visible} />
+                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                    завершённых объектов
+                  </p>
+                </div>
+                <div className="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                  <AnimatedCounter target={280000} suffix=" м²" active={visible} />
+                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                    введённых площадей
+                  </p>
+                </div>
+                <div className="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                  <AnimatedCounter target={96} suffix="%" active={visible} />
+                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                    проектов в срок
+                  </p>
+                </div>
+                <div className="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                  <AnimatedCounter target={18} suffix="% " active={visible} />
+                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-slate-400">
+                    средняя экономия бюджета
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* HOW IT WORKS */}
+        <AnimatedSection id="how-it-works">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Как мы работаем
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50">
+                    От идеи до ввода в эксплуатацию
+                  </h2>
+                </div>
+                <p className="max-w-xl text-sm md:text-base text-slate-300">
+                  Структурированный процесс с понятными стадиями, дедлайнами и точками контроля.
+                  Без серых зон и сюрпризов в конце.
+                </p>
+              </div>
+
+              <div className="relative">
+                {/* Линия соединения на desktop */}
+                <div className="hidden md:block absolute top-12 left-12 right-12 h-0.5 bg-gradient-to-r from-[var(--accent-from)]/30 via-amber-300/60 to-sky-400/30 pointer-events-none" />
+
+                <div className="flex flex-col md:flex-row gap-8 md:gap-6 lg:gap-10">
+                  {[
+                    {
+                      title: 'Аналитика и концепция',
+                      text: 'Выезд на площадку, анализ исходных данных, формирование концепции объекта и бюджета, подготовка дорожной карты.',
+                    },
+                    {
+                      title: 'Проектирование и стройка',
+                      text: 'Создание рабочей документации, согласования, мобилизация подрядчиков, поэтапное выполнение работ и технадзор.',
+                    },
+                    {
+                      title: 'Сдача и сопровождение',
+                      text: 'Пусконаладка инженерии, сдача объектам надзорным органам, ввод в эксплуатацию и гарантийное обслуживание.',
+                    },
+                  ].map((step, idx) => (
+                    <React.Fragment key={step.title}>
+                      <div className="flex-1 glass-card card-animated rounded-2xl p-5 sm:p-6 relative">
+                        <div className="flex items-center gap-4 mb-4">
+                          <div className="relative">
+                            <div className="h-10 w-10 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center">
+                              <span className="text-sm font-semibold text-slate-200">
+                                {idx + 1}
+                              </span>
+                            </div>
+                            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] opacity-40 blur-md -z-10" />
+                          </div>
+                          <div>
+                            <p className="text-xs uppercase tracking-[0.16em] text-slate-400">
+                              Шаг 0{idx + 1}
+                            </p>
+                            <h3 className="mt-1 text-base md:text-lg font-semibold text-slate-50">
+                              {step.title}
+                            </h3>
+                          </div>
+                        </div>
+                        <p className="text-sm text-slate-300">{step.text}</p>
+                        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-slate-400">
+                          {idx === 0 && (
+                            <>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                ТЗ и концепция
+                              </span>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                Базовая смета
+                              </span>
+                            </>
+                          )}
+                          {idx === 1 && (
+                            <>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                Проект и экспертиза
+                              </span>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                Строительно‑монтажные работы
+                              </span>
+                            </>
+                          )}
+                          {idx === 2 && (
+                            <>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                ПНР и сдача
+                              </span>
+                              <span className="px-2 py-1 rounded-full bg-slate-900/70 border border-slate-700/70">
+                                Гарантийное обслуживание
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      {/* Линия‑соединитель между карточками на desktop */}
+                      {idx < 2 && (
+                        <div className="hidden md:flex items-center justify-center">
+                          <div className="h-0.5 w-8 bg-gradient-to-r from-slate-600 via-amber-300/70 to-slate-600 rounded-full" />
+                        </div>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* TESTIMONIALS */}
+        <AnimatedSection id="testimonials">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Что говорят клиенты
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50">
+                    Доверие, построенное на объекте
+                  </h2>
+                </div>
+                <p className="max-w-xl text-sm md:text-base text-slate-300">
+                  Мы открыто показываем ход работ, бюджет и ключевые решения. Поэтому более 70 % новых
+                  проектов приходят по рекомендациям.
+                </p>
+              </div>
+
+              <div className="md:grid md:grid-cols-3 md:gap-6 hidden">
+                {[
+                  {
+                    initials: 'АК',
+                    name: 'Антон Кравцов',
+                    role: 'Собственник логистического комплекса',
+                    quote:
+                      'Команда зашла на сложный объект после другого подрядчика, выровняла сроки и вывела проект в эксплуатацию без остановки операций.',
+                  },
+                  {
+                    initials: 'МО',
+                    name: 'Мария Орлова',
+                    role: 'Директор по развитию ритейл‑сети',
+                    quote:
+                      'Чёткое планирование, прозрачные сметы и готовность брать ответственность за решения. Строим с ними уже третий объект подряд.',
+                  },
+                  {
+                    initials: 'ДС',
+                    name: 'Дмитрий Соловьёв',
+                    role: 'CEO девелоперской компании',
+                    quote:
+                      'Удобно работать как с единой инженерно‑строительной командой — от концепции до ввода в эксплуатацию и поиска оптимизаций.',
+                  },
+                ].map((t) => (
+                  <div key={t.name} className="glass-card card-animated rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-sm font-semibold text-slate-900">
+                          {t.initials}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-50">{t.name}</p>
+                          <p className="text-xs text-slate-400">{t.role}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-0.5 text-amber-300">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className="h-3.5 w-3.5 fill-amber-300/90" />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-300 leading-relaxed">“{t.quote}”</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Горизонтальный скролл на mobile */}
+              <div className="md:hidden -mx-4 overflow-x-auto pb-2">
+                <div className="flex gap-4 px-4 snap-x snap-mandatory">
+                  {[
+                    {
+                      initials: 'АК',
+                      name: 'Антон Кравцов',
+                      role: 'Собственник логистического комплекса',
+                      quote:
+                        'Команда зашла на сложный объект после другого подрядчика, выровняла сроки и вывела проект в эксплуатацию без остановки операций.',
+                    },
+                    {
+                      initials: 'МО',
+                      name: 'Мария Орлова',
+                      role: 'Директор по развитию ритейл‑сети',
+                      quote:
+                        'Чёткое планирование, прозрачные сметы и готовность брать ответственность за решения. Строим с ними уже третий объект подряд.',
+                    },
+                    {
+                      initials: 'ДС',
+                      name: 'Дмитрий Соловьёв',
+                      role: 'CEO девелоперской компании',
+                      quote:
+                        'Удобно работать как с единой инженерно‑строительной командой — от концепции до ввода в эксплуатацию и поиска оптимизаций.',
+                    },
+                  ].map((t) => (
+                    <div
+                      key={t.name}
+                      className="min-w-[260px] max-w-[280px] snap-start glass-card card-animated rounded-2xl p-5 flex flex-col gap-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-xs font-semibold text-slate-900">
+                            {t.initials}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-50">{t.name}</p>
+                            <p className="text-[11px] text-slate-400">{t.role}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5 text-amber-300">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star key={i} className="h-3 w-3 fill-amber-300/90" />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">“{t.quote}”</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* PRICING */}
+        <AnimatedSection id="pricing">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Тарифы и форматы
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50">
+                    Гибкие форматы под ваш объект
+                  </h2>
+                </div>
+                <div className="flex flex-col items-start md:items-end gap-3">
+                  <p className="text-xs text-slate-400">
+                    Переключите период: при оплате за год включена ориентировочная скидка.
+                  </p>
+                  <div className="inline-flex items-center rounded-full bg-slate-900/80 border border-slate-700/80 p-1.5 text-xs">
+                    <button
+                      onClick={() => setBillingPeriod('monthly')}
+                      className={`px-3 py-1.5 rounded-full font-medium transition-all ${
+                        billingPeriod === 'monthly'
+                          ? 'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-slate-950'
+                          : 'text-slate-300'
+                      }`}
+                    >
+                      Месяц
+                    </button>
+                    <button
+                      onClick={() => setBillingPeriod('yearly')}
+                      className={`px-3 py-1.5 rounded-full font-medium transition-all flex items-center gap-1 ${
+                        billingPeriod === 'yearly'
+                          ? 'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-slate-950'
+                          : 'text-slate-300'
+                      }`}
+                    >
+                      Год
+                      <span className="text-[10px] uppercase tracking-[0.16em] text-slate-900/80">
+                        −2 мес
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-3">
+                {pricing.map((plan) => {
+                  const price =
+                    billingPeriod === 'monthly' ? plan.monthly : plan.yearly;
+                  return (
+                    <div
+                      key={plan.name}
+                      className={`relative glass-card card-animated rounded-2xl p-5 sm:p-6 flex flex-col ${
+                        plan.highlight ? 'pricing-highlight border-amber-400/70' : ''
+                      }`}
+                    >
+                      {plan.badge && (
+                        <div className="absolute -top-3 right-4">
+                          <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] px-3 py-1 text-[11px] font-semibold text-slate-950 shadow-lg shadow-amber-500/50">
+                            {plan.badge}
+                          </span>
+                        </div>
+                      )}
+                      <div className="mb-4">
+                        <h3 className="text-lg font-semibold text-slate-50">
+                          {plan.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {plan.description}
+                        </p>
+                      </div>
+                      <div className="mb-5">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl md:text-3xl font-semibold text-slate-50">
+                            {price.toLocaleString('ru-RU')}
+                          </span>
+                          <span className="text-xs text-slate-400 ml-1">
+                            ₽ / {billingPeriod === 'monthly' ? 'мес' : 'год'}
+                          </span>
+                        </div>
+                        {billingPeriod === 'yearly' && (
+                          <p className="mt-1 text-[11px] text-emerald-300">
+                            Экономия до двух месячных платежей
+                          </p>
+                        )}
+                      </div>
+                      <ul className="space-y-2 text-sm text-slate-200 mb-5">
+                        {plan.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2">
+                            <Check className="h-4 w-4 mt-0.5 text-emerald-400" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        onClick={() => scrollToId('contact')}
+                        className={`mt-auto inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold ${
+                          plan.highlight ? 'btn-primary w-full' : 'btn-secondary w-full'
+                        }`}
+                      >
+                        Обсудить тариф
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* FAQ */}
+        <AnimatedSection id="faq">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+                <div className="max-w-md">
+                  <p className="text-xs uppercase tracking-[0.24em] text-slate-400 mb-3">
+                    Вопросы и ответы
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-50 mb-3">
+                    Ответы до начала стройки
+                  </h2>
+                  <p className="text-sm md:text-base text-slate-300">
+                    Не нашли свой вопрос? Оставьте контакты — мы вернёмся с детальной
+                    консультацией по вашему объекту в течение одного рабочего дня.
+                  </p>
+                </div>
+                <div className="w-full md:w-[52%]">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {faqItems.map((item, idx) => {
+                      const isOpen = openFaq === idx;
+                      return (
+                        <div
+                          key={item.question}
+                          className="glass-card rounded-2xl p-4 sm:p-5 card-animated"
+                        >
+                          <button
+                            onClick={() =>
+                              setOpenFaq(isOpen ? null : idx)
+                            }
+                            className="w-full flex items-center justify-between gap-2 text-left"
+                          >
+                            <span className="text-sm font-semibold text-slate-50">
+                              {item.question}
+                            </span>
+                            <ChevronDown
+                              className={`h-4 w-4 text-slate-400 transition-transform duration-300 ${
+                                isOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                          <div
+                            className={`mt-3 overflow-hidden text-xs sm:text-sm text-slate-200/85 transition-all duration-300 ${
+                              isOpen ? 'max-h-40' : 'max-h-0'
+                            }`}
+                          >
+                            <p>{item.answer}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+
+        {/* CTA BANNER */}
+        <AnimatedSection id="contact" className="pt-0">
+          {() => (
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="relative overflow-hidden rounded-3xl cta-banner px-5 sm:px-8 md:px-10 py-8 md:py-10 lg:py-12">
+                <div className="absolute -left-10 -bottom-16 h-40 w-40 rounded-full bg-slate-950/20 blur-3xl" />
+                <div className="absolute -right-6 -top-10 h-32 w-32 rounded-full bg-white/15 blur-2xl opacity-60" />
+                <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-10">
+                  <div className="max-w-xl space-y-3">
+                    <p className="text-xs uppercase tracking-[0.24em] text-slate-900/70">
+                      Старт проекта
+                    </p>
+                    <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-slate-950">
+                      Готовы обсудить ваш объект?
+                    </h2>
+                    <p className="text-sm md:text-base text-slate-900/80">
+                      Оставьте почту, и мы отправим ориентировочный бюджет, таймлайн и чек‑лист
+                      ключевых решений именно по вашему типу объекта.
+                    </p>
+                  </div>
+                  <form
+                    className="w-full max-w-md flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+                    onSubmit={(e) => e.preventDefault()}
+                  >
+                    <div className="flex-1 flex items-center rounded-full bg-slate-950/5 border border-slate-900/30 px-3 sm:px-4 py-2.5">
+                      <Mail className="h-4 w-4 text-slate-900/60 mr-2" />
+                      <input
+                        type="email"
+                        required
+                        placeholder="Ваш рабочий e‑mail"
+                        className="w-full bg-transparent text-sm placeholder:text-slate-900/50 text-slate-900 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-semibold bg-slate-950 text-amber-300 shadow-lg shadow-slate-900/60 hover:scale-105 hover:shadow-xl transition-transform"
+                    >
+                      Получить расчёт
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          )}
+        </AnimatedSection>
+      </main>
+
+      {/* FOOTER */}
+      <footer className="mt-16 border-t border-slate-800/80 bg-black/40 backdrop-blur-2xl">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <div className="flex flex-col lg:flex-row gap-8 lg:gap-10">
+            <div className="lg:w-1/3">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center shadow-lg shadow-orange-500/50">
+                  <Building2 className="h-5 w-5 text-slate-950" />
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="text-xs uppercase tracking-[0.2em] text-slate-400">
+                    BetonLab
+                  </span>
+                  <span className="text-sm font-semibold text-slate-50">
+                    Инженерное строительство
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm text-slate-400 max-w-sm">
+                Создаём промышленные, коммерческие и жилые объекты, которые работают как
+                инженерные системы — надёжно, предсказуемо и рентабельно.
+              </p>
+              <div className="flex items-center gap-3 mt-5">
+                <a
+                  href="#"
+                  className="h-9 w-9 rounded-full glass-card flex items-center justify-center card-animated"
+                >
+                  <Github className="h-4 w-4 text-slate-200" />
+                </a>
+                <a
+                  href="#"
+                  className="h-9 w-9 rounded-full glass-card flex items-center justify-center card-animated"
+                >
+                  <Twitter className="h-4 w-4 text-slate-200" />
+                </a>
+                <a
+                  href="#"
+                  className="h-9 w-9 rounded-full glass-card flex items-center justify-center card-animated"
+                >
+                  <Linkedin className="h-4 w-4 text-slate-200" />
+                </a>
+                <a
+                  href="#"
+                  className="h-9 w-9 rounded-full glass-card flex items-center justify-center card-animated"
+                >
+                  <Instagram className="h-4 w-4 text-slate-200" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-6 text-sm">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 mb-3">
+                  Услуги
+                </h4>
+                <ul className="space-y-2 text-slate-300">
+                  <li>Проектирование</li>
+                  <li>Генподряд</li>
+                  <li>Реконструкция</li>
+                  <li>Инженерные сети</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 mb-3">
+                  Отрасли
+                </h4>
+                <ul className="space-y-2 text-slate-300">
+                  <li>Логистика и склады</li>
+                  <li>Производство</li>
+                  <li>Ритейл</li>
+                  <li>Жилые комплексы</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 mb-3">
+                  Компания
+                </h4>
+                <ul className="space-y-2 text-slate-300">
+                  <li>О нас</li>
+                  <li>Портфолио</li>
+                  <li>Карьера</li>
+                  <li>Партнёрам</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 mb-3">
+                  Контакты
+                </h4>
+                <ul className="space-y-2 text-slate-300">
+                  <li>+7 (900) 000‑00‑00</li>
+                  <li>hello@betonlab.io</li>
+                  <li>Москва · Санкт‑Петербург</li>
+                  <li>Работаем по всей РФ</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-slate-800/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-[11px] text-slate-500">
+            <p>© {new Date().getFullYear()} BetonLab. Все права защищены.</p>
+            <div className="flex flex-wrap gap-4">
+              <span>Политика конфиденциальности</span>
+              <span>Обработка персональных данных</span>
+              <span>Пользовательское соглашение</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default ConstructionLandingPage;

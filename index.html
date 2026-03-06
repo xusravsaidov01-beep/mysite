@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BetonLab — Инженерное строительство</title>
+  <style>
+    :root {
+      --bg-primary: #050712;
+      --accent-from: #f97316;
+      --accent-to: #facc15;
+      --card-bg: rgba(15, 23, 42, 0.85);
+      --border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Фон */
+    .page-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .page-bg .gradient { background: linear-gradient(to bottom, #020617, #020617); position: absolute; inset: 0; }
+    .page-bg .grid { position: absolute; inset: 0; opacity: 0.06; background-image: radial-gradient(circle at 1px 1px, #1f2937 1px, transparent 0); background-size: 28px 28px; }
+    .blob {
+      position: absolute;
+      width: 420px; height: 420px;
+      border-radius: 999px;
+      filter: blur(60px);
+      opacity: 0.35;
+      background: radial-gradient(circle at 30% 30%, var(--accent-to), transparent 60%);
+      mix-blend-mode: screen;
+      animation: blobFloat 22s ease-in-out infinite alternate;
+    }
+    .blob.second { background: radial-gradient(circle at 70% 70%, var(--accent-from), transparent 60%); animation-duration: 28s; animation-delay: -4s; top: auto; left: auto; bottom: -10%; right: 0; }
+    .blob.third { background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.85), transparent 60%); opacity: 0.22; animation-duration: 32s; animation-delay: -8s; top: 33%; left: auto; right: -10%; }
+    @keyframes blobFloat {
+      0% { transform: translate(-10%, -10%) scale(1); }
+      50% { transform: translate(10%, 5%) scale(1.12); }
+      100% { transform: translate(-5%, 12%) scale(0.98); }
+    }
+
+    /* Навбар */
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      transition: background 0.3s, box-shadow 0.3s, backdrop-filter 0.3s, border-color 0.3s;
+      border-bottom: 1px solid transparent;
+    }
+    .navbar.scrolled {
+      background: rgba(15, 23, 42, 0.98);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 16px 45px rgba(15, 23, 42, 0.95);
+      border-bottom-color: rgba(148, 163, 184, 0.35);
+    }
+    .nav-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0 1rem;
+      height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: inherit;
+    }
+    .logo-icon {
+      width: 2.25rem; height: 2.25rem;
+      border-radius: 0.75rem;
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-icon svg { width: 1.25rem; height: 1.25rem; }
+    .logo-text small { display: block; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: #94a3b8; }
+    .logo-text span { font-size: 0.9rem; font-weight: 600; }
+    .nav-links { display: none; }
+    @media (min-width: 1024px) {
+      .nav-links {
+        display: flex;
+        gap: 2rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #e2e8f0;
+      }
+      .nav-links a { color: inherit; text-decoration: none; }
+      .nav-links a:hover { color: #fff; }
+    }
+    .nav-cta { display: flex; align-items: center; gap: 0.75rem; }
+    .btn-ghost {
+      display: none;
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: transparent;
+      color: #f8fafc;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    @media (min-width: 640px) { .btn-ghost { display: inline-flex; align-items: center; gap: 0.5rem; } }
+    .btn-primary-nav {
+      display: none;
+      padding: 0.625rem 1.25rem;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      color: #050712;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    @media (min-width: 768px) { .btn-primary-nav { display: inline-flex; } }
+    .btn-primary-nav:hover, .btn-ghost:hover { transform: scale(1.05); }
+    .burger {
+      display: flex;
+      width: 2.5rem; height: 2.5rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+    @media (min-width: 1024px) { .burger { display: none; } }
+    .drawer {
+      position: fixed;
+      top: 4rem; right: 0;
+      width: min(100%, 20rem);
+      max-height: calc(100vh - 4rem);
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-color);
+      z-index: 90;
+      padding: 1.25rem;
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer a { display: block; padding: 0.75rem 0; border-bottom: 1px solid rgba(51, 65, 85, 0.6); color: #f1f5f9; text-decoration: none; }
+    .drawer .btn-primary-nav, .drawer .btn-ghost { display: block; width: 100%; margin-top: 0.75rem; text-align: center; }
+
+    /* Контейнер секций */
+    main { padding-top: 5rem; }
+    .section {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 4rem 1rem;
+    }
+    .section.hidden { opacity: 0; transform: translateY(32px); transition: opacity 0.7s, transform 0.7s; }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    /* Типографика секций */
+    .section-tag { font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase; color: #94a3b8; margin-bottom: 0.75rem; }
+    .section-title { font-size: 1.75rem; font-weight: 600; margin-bottom: 1rem; }
+    @media (min-width: 768px) { .section-title { font-size: 2.25rem; } }
+    .section-title .gradient { background: linear-gradient(120deg, var(--accent-from), var(--accent-to)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .glass { background: var(--card-bg); border: 1px solid var(--border-color); backdrop-filter: blur(18px); }
+    .card { border-radius: 1rem; padding: 1.25rem; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; }
+    .card:hover { transform: translateY(-4px) scale(1.03); border-color: rgba(250, 204, 21, 0.65); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.95); }
+
+    /* Кнопки */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+      color: #050712;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-primary:hover { transform: scale(1.05) translateY(-1px); box-shadow: 0 18px 45px rgba(249, 115, 22, 0.55); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.25rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: transparent;
+      color: #f8fafc;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .btn-secondary:hover { transform: scale(1.05); border-color: rgba(248, 250, 252, 0.8); }
+
+    /* Hero */
+    .hero-grid { display: flex; flex-direction: column; gap: 2rem; align-items: center; }
+    @media (min-width: 1024px) { .hero-grid { flex-direction: row; gap: 2.5rem; } }
+    .hero-content { flex: 1; max-width: 36rem; }
+    .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; border-radius: 9999px; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: #cbd5e1; margin-bottom: 1rem; }
+    .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+    .hero h1 { font-size: 1.875rem; font-weight: 600; line-height: 1.2; margin-bottom: 1rem; }
+    @media (min-width: 768px) { .hero h1 { font-size: 2.5rem; } }
+    @media (min-width: 1024px) { .hero h1 { font-size: 3rem; } }
+    .hero h1 .gradient { background: linear-gradient(120deg, var(--accent-from), var(--accent-to)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero p { color: #cbd5e1; font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.6; }
+    .hero-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
+    .fade-in { opacity: 0; transform: translateY(24px); animation: fadeInUp 0.8s ease-out forwards; }
+    .fade-in.d1 { animation-delay: 0.1s; }
+    .fade-in.d2 { animation-delay: 0.25s; }
+    .fade-in.d3 { animation-delay: 0.4s; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Features grid */
+    .features-grid { display: grid; gap: 1.5rem; margin-top: 2rem; }
+    @media (min-width: 768px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .features-grid { grid-template-columns: repeat(3, 1fr); } }
+    .feature-card { display: flex; flex-direction: column; gap: 1rem; }
+    .feature-card .icon-wrap { width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(51, 65, 85, 0.7); display: flex; align-items: center; justify-content: center; }
+    .feature-card h3 { font-size: 1rem; font-weight: 600; margin: 0 0 0.25rem 0; }
+    .feature-card p { font-size: 0.875rem; color: #cbd5e1; margin: 0; line-height: 1.5; }
+
+    /* Stats */
+    .stats-divider { height: 1px; width: 100%; background: linear-gradient(to right, transparent, rgba(249, 115, 22, 0.6), transparent); margin-bottom: 2rem; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+    @media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card { padding: 1.25rem; }
+    .stat-value { font-size: 1.5rem; font-weight: 600; background: linear-gradient(120deg, var(--accent-from), var(--accent-to)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    @media (min-width: 768px) { .stat-value { font-size: 2rem; } }
+    .stat-label { font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: #94a3b8; margin-top: 0.5rem; }
+
+    /* How it works */
+    .steps { display: flex; flex-direction: column; gap: 2rem; }
+    @media (min-width: 768px) { .steps { flex-direction: row; gap: 1.5rem; align-items: stretch; } }
+    .step { flex: 1; }
+    .step-num { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(15, 23, 42, 1); border: 1px solid rgba(51, 65, 85, 0.7); display: inline-flex; align-items: center; justify-content: center; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .step h3 { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem 0; }
+    .step p { font-size: 0.875rem; color: #cbd5e1; margin: 0; line-height: 1.5; }
+
+    /* Testimonials */
+    .testimonials-scroll { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+    .testimonials-scroll .card { min-width: 280px; max-width: 320px; scroll-snap-align: start; }
+    .testimonial-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+    .testimonial-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: #050712; }
+    .stars { display: flex; gap: 2px; color: #facc15; }
+    .testimonial-quote { font-size: 0.875rem; color: #cbd5e1; line-height: 1.5; margin: 0; }
+    .testimonial-name { font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem; }
+    .testimonial-role { font-size: 0.75rem; color: #94a3b8; }
+
+    /* Pricing */
+    .pricing-toggle { display: inline-flex; padding: 0.375rem; border-radius: 9999px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(51, 65, 85, 0.8); font-size: 0.75rem; margin-bottom: 1.5rem; }
+    .pricing-toggle button { padding: 0.375rem 0.75rem; border-radius: 9999px; border: none; background: transparent; color: #cbd5e1; cursor: pointer; font-weight: 500; }
+    .pricing-toggle button.active { background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: #050712; }
+    .pricing-grid { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+    @media (min-width: 768px) { .pricing-grid { grid-template-columns: repeat(3, 1fr); } }
+    .pricing-card { position: relative; }
+    .pricing-card.popular { border-color: rgba(251, 191, 36, 0.7); box-shadow: 0 24px 80px rgba(249, 115, 22, 0.35); }
+    .pricing-badge { position: absolute; top: -0.75rem; right: 1rem; padding: 0.25rem 0.75rem; border-radius: 9999px; background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); font-size: 0.65rem; font-weight: 600; color: #050712; }
+    .pricing-card h3 { font-size: 1.125rem; margin: 0 0 0.25rem 0; }
+    .pricing-card .desc { font-size: 0.75rem; color: #94a3b8; margin-bottom: 1rem; }
+    .pricing-card .price { font-size: 1.5rem; font-weight: 600; }
+    .pricing-card ul { list-style: none; padding: 0; margin: 1rem 0; }
+    .pricing-card li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; margin-bottom: 0.5rem; }
+    .pricing-card li svg { flex-shrink: 0; margin-top: 2px; color: #4ade80; }
+
+    /* FAQ */
+    .faq-grid { display: grid; gap: 1rem; margin-top: 1.5rem; }
+    @media (min-width: 768px) { .faq-grid { grid-template-columns: repeat(2, 1fr); } }
+    .faq-item { border-radius: 1rem; padding: 1rem; cursor: pointer; }
+    .faq-item summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-weight: 600; font-size: 0.875rem; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary .chevron { transition: transform 0.3s; flex-shrink: 0; }
+    .faq-item[open] summary .chevron { transform: rotate(180deg); }
+    .faq-item .answer { font-size: 0.875rem; color: #cbd5e1; margin-top: 0.75rem; line-height: 1.5; }
+
+    /* CTA banner */
+    .cta-banner { border-radius: 1.5rem; padding: 2rem; background: linear-gradient(135deg, var(--accent-from), var(--accent-to)); color: #050712; position: relative; overflow: hidden; margin-top: 2rem; }
+    .cta-banner h2 { font-size: 1.5rem; margin: 0 0 0.5rem 0; }
+    .cta-banner p { font-size: 0.875rem; opacity: 0.85; margin-bottom: 1rem; }
+    .cta-form { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .cta-form input { flex: 1; min-width: 200px; padding: 0.625rem 1rem; border-radius: 9999px; border: 1px solid rgba(5, 7, 18, 0.3); background: rgba(5, 7, 18, 0.08); font-size: 0.875rem; }
+    .cta-form input::placeholder { color: rgba(5, 7, 18, 0.5); }
+    .cta-form button { padding: 0.625rem 1.25rem; border-radius: 9999px; border: none; background: #050712; color: var(--accent-to); font-weight: 600; font-size: 0.875rem; cursor: pointer; }
+    .cta-form button:hover { transform: scale(1.05); }
+
+    /* Footer */
+    footer { margin-top: 3rem; border-top: 1px solid rgba(51, 65, 85, 0.8); background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(20px); }
+    .footer-inner { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1rem; }
+    .footer-top { display: flex; flex-direction: column; gap: 2rem; }
+    @media (min-width: 1024px) { .footer-top { flex-direction: row; gap: 2.5rem; } }
+    .footer-brand { flex: 0 0 18rem; }
+    .footer-brand p { font-size: 0.875rem; color: #94a3b8; margin-top: 1rem; line-height: 1.5; }
+    .footer-social { display: flex; gap: 0.75rem; margin-top: 1rem; }
+    .footer-social a { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; color: #e2e8f0; text-decoration: none; }
+    .footer-links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; flex: 1; }
+    @media (min-width: 640px) { .footer-links { grid-template-columns: repeat(4, 1fr); } }
+    .footer-links h4 { font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: #94a3b8; margin: 0 0 0.75rem 0; }
+    .footer-links ul { list-style: none; padding: 0; margin: 0; font-size: 0.875rem; color: #cbd5e1; }
+    .footer-links li { margin-bottom: 0.5rem; }
+    .footer-bottom { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(51, 65, 85, 0.8); font-size: 0.7rem; color: #64748b; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="page-bg">
+    <div class="gradient"></div>
+    <div class="grid"></div>
+    <div class="blob" style="top: -10rem; left: -10rem;"></div>
+    <div class="blob second"></div>
+    <div class="blob third"></div>
+  </div>
+
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#hero" class="logo">
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+        </div>
+        <div class="logo-text">
+          <small>BetonLab</small>
+          <span>Инженерное строительство</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#hero">Главная</a>
+        <a href="#features">Преимущества</a>
+        <a href="#stats">Цифры</a>
+        <a href="#how">Как это работает</a>
+        <a href="#testimonials">Отзывы</a>
+        <a href="#pricing">Тарифы</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact">Контакты</a>
+      </nav>
+      <div class="nav-cta">
+        <a href="#contact" class="btn-ghost">Консультация</a>
+        <a href="#pricing" class="btn-primary-nav">Рассчитать смету</a>
+        <button type="button" class="burger" id="burger" aria-label="Меню">
+          <svg id="icon-menu" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          <svg id="icon-close" style="display:none" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="drawer" id="drawer">
+      <a href="#hero">Главная</a>
+      <a href="#features">Преимущества</a>
+      <a href="#stats">Цифры</a>
+      <a href="#how">Как это работает</a>
+      <a href="#testimonials">Отзывы</a>
+      <a href="#pricing">Тарифы</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Контакты</a>
+      <a href="#pricing" class="btn-primary-nav">Рассчитать смету</a>
+      <a href="#contact" class="btn-ghost">Связаться</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero" class="section visible">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <div class="hero-grid">
+          <div class="hero-content">
+            <div class="hero-badge fade-in d1"><span class="dot"></span> Премиальное строительство под ключ</div>
+            <h1 class="fade-in d2">Мы превращаем <span class="gradient">чертежи</span> в <span class="gradient">живые объекты</span></h1>
+            <p class="fade-in d3">Инженерно-строительная компания полного цикла. От первой линии на чертеже до последнего болта на объекте — с прозрачной сметой, жёстким технадзором и гарантией до 10 лет.</p>
+            <div class="hero-btns fade-in d3">
+              <a href="#pricing" class="btn-primary">Рассчитать проект</a>
+              <a href="#how" class="btn-secondary">Как мы работаем</a>
+            </div>
+          </div>
+          <div class="hero-content fade-in d3" style="max-width:24rem;">
+            <div class="glass card">
+              <p style="font-size:0.7rem; letter-spacing:0.2em; color:#94a3b8; margin:0 0 0.25rem 0;">Активный объект</p>
+              <p style="font-size:0.875rem; font-weight:600; margin:0 0 1rem 0;">Логистический центр · 12 800 м²</p>
+              <div style="aspect-ratio:4/3; background:rgba(2,6,23,0.8); border-radius:1rem; border:1px solid rgba(51,65,85,0.7);"></div>
+              <p style="font-size:0.75rem; color:#94a3b8; margin-top:1rem;">Готовность 42% · Срок 7/16 мес</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <p class="section-tag">Почему именно мы</p>
+        <h2 class="section-title">Строим как для себя — <span class="gradient">честно и точно</span></h2>
+        <p style="color:#cbd5e1; max-width:36rem; margin-bottom:2rem;">Мы совмещаем ручную экспертизу инженеров с цифровыми инструментами контроля.</p>
+        <div class="features-grid">
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2"><path d="M15 12a3 3 0 0 1-3 3c-.97 0-1.81-.44-2.4-1.14l2.4-2.4V12Z"/><path d="M15 6V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/></svg></div>
+            <h3>Полный цикл «под ключ»</h3>
+            <p>Проектирование, согласования, строительство, инженерия и ввод в эксплуатацию — одна команда и единая ответственность.</p>
+          </div>
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></div>
+            <h3>Жёсткий технадзор</h3>
+            <p>Многоуровневый контроль качества, лабораторные испытания, входной контроль материалов и полноценная фотофиксация.</p>
+          </div>
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m7.5 4.27 9 5.15"/><path d="M21 16v-4.58L12 17l-9-5.58V16"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22V12"/></svg></div>
+            <h3>Цифровой контроль объекта</h3>
+            <p>Доступ к онлайн‑камере, актуальные графики, смета и чек‑листы в личном кабинете с любого устройства.</p>
+          </div>
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fdba74" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+            <h3>Индустриальное качество</h3>
+            <p>Собственные проверенные подрядчики, стандартизированные узлы и решения, ускоряющие стройку без потери качества.</p>
+          </div>
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></div>
+            <h3>Прозрачная коммуникация</h3>
+            <p>Фиксированный канал связи, регулярные отчёты, единая точка входа для всех вопросов по объекту.</p>
+          </div>
+          <div class="glass card feature-card">
+            <div class="icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></div>
+            <h3>Гарантия до 10 лет</h3>
+            <p>Расширенные гарантийные обязательства и сервисное обслуживание критичных инженерных систем.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stats" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <div class="stats-divider"></div>
+        <p class="section-tag">Сухие цифры</p>
+        <h2 class="section-title">Цифры, за которыми <span class="gradient">реальные объекты</span></h2>
+        <div class="stats-grid">
+          <div class="glass card stat-card">
+            <span class="stat-value" data-target="120" data-suffix="+">0</span>
+            <p class="stat-label">завершённых объектов</p>
+          </div>
+          <div class="glass card stat-card">
+            <span class="stat-value" data-target="280" data-suffix="K м²">0</span>
+            <p class="stat-label">введённых площадей</p>
+          </div>
+          <div class="glass card stat-card">
+            <span class="stat-value" data-target="96" data-suffix="%">0</span>
+            <p class="stat-label">проектов в срок</p>
+          </div>
+          <div class="glass card stat-card">
+            <span class="stat-value" data-target="18" data-suffix="%">0</span>
+            <p class="stat-label">средняя экономия бюджета</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <p class="section-tag">Как мы работаем</p>
+        <h2 class="section-title">От идеи до ввода в эксплуатацию</h2>
+        <div class="steps">
+          <div class="glass card step">
+            <div class="step-num">1</div>
+            <h3>Аналитика и концепция</h3>
+            <p>Выезд на площадку, анализ исходных данных, формирование концепции объекта и бюджета, подготовка дорожной карты.</p>
+          </div>
+          <div class="glass card step">
+            <div class="step-num">2</div>
+            <h3>Проектирование и стройка</h3>
+            <p>Создание рабочей документации, согласования, мобилизация подрядчиков, поэтапное выполнение работ и технадзор.</p>
+          </div>
+          <div class="glass card step">
+            <div class="step-num">3</div>
+            <h3>Сдача и сопровождение</h3>
+            <p>Пусконаладка инженерии, сдача объектам надзорным органам, ввод в эксплуатацию и гарантийное обслуживание.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="testimonials" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <p class="section-tag">Что говорят клиенты</p>
+        <h2 class="section-title">Доверие, построенное на объекте</h2>
+        <div class="testimonials-scroll">
+          <div class="glass card">
+            <div class="testimonial-header">
+              <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="testimonial-avatar">АК</div>
+                <div>
+                  <p class="testimonial-name">Антон Кравцов</p>
+                  <p class="testimonial-role">Собственник логистического комплекса</p>
+                </div>
+              </div>
+              <div class="stars">★★★★★</div>
+            </div>
+            <p class="testimonial-quote">«Команда зашла на сложный объект после другого подрядчика, выровняла сроки и вывела проект в эксплуатацию без остановки операций.»</p>
+          </div>
+          <div class="glass card">
+            <div class="testimonial-header">
+              <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="testimonial-avatar">МО</div>
+                <div>
+                  <p class="testimonial-name">Мария Орлова</p>
+                  <p class="testimonial-role">Директор по развитию ритейл‑сети</p>
+                </div>
+              </div>
+              <div class="stars">★★★★★</div>
+            </div>
+            <p class="testimonial-quote">«Чёткое планирование, прозрачные сметы и готовность брать ответственность за решения. Строим с ними уже третий объект подряд.»</p>
+          </div>
+          <div class="glass card">
+            <div class="testimonial-header">
+              <div style="display:flex; align-items:center; gap:0.75rem;">
+                <div class="testimonial-avatar">ДС</div>
+                <div>
+                  <p class="testimonial-name">Дмитрий Соловьёв</p>
+                  <p class="testimonial-role">CEO девелоперской компании</p>
+                </div>
+              </div>
+              <div class="stars">★★★★★</div>
+            </div>
+            <p class="testimonial-quote">«Удобно работать как с единой инженерно‑строительной командой — от концепции до ввода в эксплуатацию и поиска оптимизаций.»</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <p class="section-tag">Тарифы и форматы</p>
+        <h2 class="section-title">Гибкие форматы под ваш объект</h2>
+        <div class="pricing-toggle">
+          <button type="button" class="active" data-period="monthly">Месяц</button>
+          <button type="button" data-period="yearly">Год −2 мес</button>
+        </div>
+        <div class="pricing-grid">
+          <div class="glass card pricing-card">
+            <h3>Базовый</h3>
+            <p class="desc">Идеально для частного ремонта и небольших объектов.</p>
+            <p class="price"><span class="price-num" data-monthly="90000" data-yearly="900000">90 000</span> ₽ / <span class="price-period">мес</span></p>
+            <ul>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Проектирование и смета</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Бригада с прорабом</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Базовый технадзор</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Гарантия 1 год</li>
+            </ul>
+            <a href="#contact" class="btn-secondary" style="display:block; text-align:center;">Обсудить тариф</a>
+          </div>
+          <div class="glass card pricing-card popular">
+            <span class="pricing-badge">Популярный</span>
+            <h3>Про</h3>
+            <p class="desc">Оптимальный пакет для коммерческих и жилых проектов.</p>
+            <p class="price"><span class="price-num" data-monthly="190000" data-yearly="1900000">190 000</span> ₽ / <span class="price-period">мес</span></p>
+            <ul>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Полный цикл работ под ключ</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Персональный менеджер проекта</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Еженедельные отчёты и 3D-визуализация</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Гарантия 3 года</li>
+            </ul>
+            <a href="#contact" class="btn-primary" style="display:block; text-align:center;">Обсудить тариф</a>
+          </div>
+          <div class="glass card pricing-card">
+            <h3>Энтерпрайз</h3>
+            <p class="desc">Для девелоперов и комплексных объектов любой сложности.</p>
+            <p class="price"><span class="price-num" data-monthly="390000" data-yearly="3900000">390 000</span> ₽ / <span class="price-period">мес</span></p>
+            <ul>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Многообъектное управление</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Авторский надзор архитектора</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Выделенная проектная команда</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Индивидуальные условия и SLA</li>
+            </ul>
+            <a href="#contact" class="btn-secondary" style="display:block; text-align:center;">Обсудить тариф</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <p class="section-tag">Вопросы и ответы</p>
+        <h2 class="section-title">Ответы до начала стройки</h2>
+        <div class="faq-grid">
+          <details class="glass card faq-item">
+            <summary>С какими объектами вы работаете? <span class="chevron">▼</span></summary>
+            <p class="answer">Мы строим и реконструируем частные дома, таунхаусы, коммерческие помещения, производственные и складские комплексы по всей стране.</p>
+          </details>
+          <details class="glass card faq-item">
+            <summary>Как фиксируется смета и сроки? <span class="chevron">▼</span></summary>
+            <p class="answer">Мы готовим детализированную смету и календарный план, которые закрепляются в договоре. Любые изменения фиксируются доп. соглашениями.</p>
+          </details>
+          <details class="glass card faq-item">
+            <summary>Работаете ли вы по готовому проекту? <span class="chevron">▼</span></summary>
+            <p class="answer">Да, можем подключиться на любом этапе: от идеи до реализации существующего проекта, а также оптимизировать конструктив и бюджет.</p>
+          </details>
+          <details class="glass card faq-item">
+            <summary>Как вы контролируете качество работ? <span class="chevron">▼</span></summary>
+            <p class="answer">К каждому объекту прикрепляется инженер технадзора, используются чек-листы, фото- и видеофиксация, а также независимые лабораторные испытания.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section hidden">
+      <div class="section" style="max-width:72rem; margin:0 auto; padding:4rem 1rem;">
+        <div class="cta-banner">
+          <h2>Готовы обсудить ваш объект?</h2>
+          <p>Оставьте почту, и мы отправим ориентировочный бюджет, таймлайн и чек‑лист ключевых решений именно по вашему типу объекта.</p>
+          <form class="cta-form" onsubmit="return false;">
+            <input type="email" placeholder="Ваш рабочий e‑mail" required />
+            <button type="submit">Получить расчёт</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1rem;">
+            <div class="logo-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+            <div><small style="font-size:0.65rem; letter-spacing:0.2em; color:#94a3b8;">BetonLab</small><br><span style="font-size:0.875rem; font-weight:600;">Инженерное строительство</span></div>
+          </div>
+          <p>Создаём промышленные, коммерческие и жилые объекты, которые работают как инженерные системы — надёжно, предсказуемо и рентабельно.</p>
+          <div class="footer-social">
+            <a href="#" aria-label="GitHub">G</a>
+            <a href="#" aria-label="Twitter">T</a>
+            <a href="#" aria-label="LinkedIn">in</a>
+            <a href="#" aria-label="Instagram">IG</a>
+          </div>
+        </div>
+        <div class="footer-links">
+          <div><h4>Услуги</h4><ul><li>Проектирование</li><li>Генподряд</li><li>Реконструкция</li><li>Инженерные сети</li></ul></div>
+          <div><h4>Отрасли</h4><ul><li>Логистика и склады</li><li>Производство</li><li>Ритейл</li><li>Жилые комплексы</li></ul></div>
+          <div><h4>Компания</h4><ul><li>О нас</li><li>Портфолио</li><li>Карьера</li><li>Партнёрам</li></ul></div>
+          <div><h4>Контакты</h4><ul><li>+7 (900) 000‑00‑00</li><li>hello@betonlab.io</li><li>Москва · Санкт‑Петербург</li></ul></div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© <span id="year"></span> BetonLab. Все права защищены.</p>
+        <div>Политика конфиденциальности · Обработка персональных данных</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var navbar = document.getElementById('navbar');
+      var drawer = document.getElementById('drawer');
+      var burger = document.getElementById('burger');
+      var iconMenu = document.getElementById('icon-menu');
+      var iconClose = document.getElementById('icon-close');
+
+      function onScroll() {
+        navbar.classList.toggle('scrolled', window.scrollY > 50);
+      }
+      window.addEventListener('scroll', onScroll);
+      onScroll();
+
+      burger.addEventListener('click', function () {
+        var open = drawer.classList.toggle('open');
+        iconMenu.style.display = open ? 'none' : 'block';
+        iconClose.style.display = open ? 'block' : 'none';
+      });
+
+      document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          var id = this.getAttribute('href');
+          if (id === '#') return;
+          var el = document.querySelector(id);
+          if (el) {
+            e.preventDefault();
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            drawer.classList.remove('open');
+            iconMenu.style.display = 'block';
+            iconClose.style.display = 'none';
+          }
+        });
+      });
+
+      var sections = document.querySelectorAll('.section.hidden');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) entry.target.classList.add('visible');
+        });
+      }, { threshold: 0.15 });
+      sections.forEach(function (s) { observer.observe(s); });
+
+      var statEls = document.querySelectorAll('.stat-value[data-target]');
+      var statObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          var target = parseInt(el.getAttribute('data-target'), 10);
+          var suffix = el.getAttribute('data-suffix') || '';
+          var duration = 2000;
+          var step = 30;
+          var inc = target / (duration / step);
+          var current = 0;
+          var timer = setInterval(function () {
+            current += inc;
+            if (current >= target) {
+              current = target;
+              clearInterval(timer);
+            }
+            el.textContent = Math.round(current) + (suffix ? ' ' + suffix : '');
+          }, step);
+          statObserver.unobserve(el);
+        });
+      }, { threshold: 0.3 });
+      statEls.forEach(function (el) { statObserver.observe(el); });
+
+      document.querySelectorAll('.pricing-toggle button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.pricing-toggle button').forEach(function (b) { b.classList.remove('active'); });
+          this.classList.add('active');
+          var period = this.getAttribute('data-period');
+          document.querySelectorAll('.price-period').forEach(function (p) { p.textContent = period === 'yearly' ? 'год' : 'мес'; });
+          document.querySelectorAll('.price-num').forEach(function (p) {
+            var num = period === 'yearly' ? p.getAttribute('data-yearly') : p.getAttribute('data-monthly');
+            p.textContent = parseInt(num, 10).toLocaleString('ru-RU');
+          });
+        });
+      });
+
+      document.getElementById('year').textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
